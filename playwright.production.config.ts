@@ -2,7 +2,7 @@ import { defineConfig } from "@playwright/test";
 
 export default defineConfig({
   testDir: "tests",
-  testMatch: ["weave.spec.ts", "interface-theme.spec.ts"],
+  testMatch: ["premium-ui.spec.ts", "interface-theme.spec.ts"],
   use: {
     baseURL: "http://127.0.0.1:3010",
     channel: process.env.CI ? undefined : "chrome",

@@ -29,6 +29,7 @@
     "node_modules",
     "dist",
     "output",
+    "tmp",
     ".playwright-cli"
   ]
 }

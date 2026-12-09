@@ -1,8 +1,8 @@
-# Firebase production setup for Syllabus AI
+# Deploy with Firebase Hosting and Cloud Run
 
-This app has a Vite frontend and an Express backend. Use Firebase Hosting for the frontend, Firebase Auth and Firestore for accounts/data, Cloud Run for the existing API, and a Cloud Run Job triggered by Cloud Scheduler for background notifications. All resources belong to the same Firebase/Google Cloud project. Hosting alone cannot execute the API or notification worker.
+This setup uses Firebase Hosting for the Vite frontend, Firebase Auth and Firestore for accounts and data, Cloud Run for the Express API, and a Cloud Run Job triggered by Cloud Scheduler for reminders. It requires a Google Cloud billing account. [Cloudflare Free deployment](CLOUDFLARE-FREE.md)
 
-The repository currently selects `syllabus-ai-c35aa` in `.firebaserc`. Confirm that this is your intended production project before running deployment commands. Commands below use an explicit project. No cloud deployment has been performed by this guide.
+The repository currently selects `syllabus-ai-c35aa` in `.firebaserc`. Confirm the intended production project and replace the example project ID before running deployment commands.
 
 ## 1. Project, tools and billing
 
@@ -30,7 +30,7 @@ The deployer needs permission to enable APIs, manage secrets/IAM and deploy Host
 In Firebase Console:
 
 1. **Project settings → General → Your apps**: register a Web app and copy its Firebase config values into the six `VITE_FIREBASE_*` settings below.
-2. **Authentication → Sign-in method**: enable Google and set the support email.
+2. In **Authentication → Sign-in method**, enable Google and set the support email. For GitHub, configure the OAuth app and Firebase provider. [Google and GitHub sign-in](GITHUB-SIGN-IN.md)
 3. **Authentication → Settings → Authorized domains**: include your production Hosting domain and any custom app domain. Add `localhost` only if you need local login. Verify both sign-in and sign-out on the final HTTPS domain.
 4. Create **Cloud Firestore** in Native mode. The simplest setup uses the `(default)` database; leave `VITE_FIREBASE_DATABASE_ID` blank. If using a named database, use the same ID in frontend and backend and adjust Firebase CLI's database-specific rules/indexes configuration before deployment; the provided configuration targets the default database.
 5. Deploy the repository's rules, which isolate user workspaces and keep billing/delivery collections server-only. Do not switch to permissive test rules.
@@ -206,12 +206,6 @@ Run `npm run services:check` locally after completing `.env` and local ADC. It c
 ## Optional local API image check
 
 With Docker Desktop running and `.env` prepared, `docker compose up --build -d` starts only the production-like API on `127.0.0.1:3001`. Run `npm run dev:web` separately for the frontend proxy. Local ADC files are not automatically available in the container; cloud auth/provider testing needs a deliberately configured credential mount or deployed service identity. A missing-credentials health response is expected before configuration.
-
-## Local preparation verification — 2026-11-15
-
-All 45 unit/API/domain tests, TypeScript, ESLint, formatting and Compose configuration checks passed. The production Firebase JSON was parsed and checked for API rewrite ordering. The Node API image built successfully and ran as UID 1000; its health endpoint returned JSON, unconfigured providers were reported accurately, and unauthenticated AI access returned 401. The runtime root contained no local `.env` files. The temporary verification container was stopped and removed.
-
-These checks do not establish Google Cloud IAM access, successful deployment, actual Firebase sign-in/sync, provider credentials or delivery. Those require your project/provider setup and the live checks in section 7. Google Cloud CLI is not installed on this workstation yet; install it before using the `gcloud` commands.
 
 ## Official references
 

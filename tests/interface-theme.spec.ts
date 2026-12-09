@@ -1,51 +1,38 @@
 import { test, expect, type Page } from "@playwright/test";
 
-async function expectPremiumSurface(page: Page, selector: string) {
-  const panels = page.locator(selector);
-  for (const part of selector.split(",")) {
-    await expect(page.locator(part.trim()).first()).toBeAttached();
-  }
-  for (const panel of await panels.all()) {
-    const style = await panel.evaluate((element) => {
+async function expectGlassSurfaces(page: Page, selectors: readonly string[]) {
+  for (const selector of selectors) {
+    const surface = page.locator(selector).first();
+    await expect(surface).toBeVisible();
+    const style = await surface.evaluate((element) => {
       const computed = getComputedStyle(element);
       return {
         blur: computed.backdropFilter,
-        background: computed.backgroundColor,
-        radius: Math.max(parseFloat(computed.borderTopLeftRadius), parseFloat(computed.borderTopRightRadius)),
-        shading: computed.backgroundImage,
-        shadow: computed.boxShadow,
-        border: Math.max(
-          ...[
-            computed.borderTopWidth,
-            computed.borderRightWidth,
-            computed.borderBottomWidth,
-            computed.borderLeftWidth,
-          ].map(parseFloat),
+        radius: Math.max(
+          parseFloat(computed.borderTopLeftRadius),
+          parseFloat(computed.borderTopRightRadius),
         ),
+        shadow: computed.boxShadow,
       };
     });
-    expect(style.blur).toBe("none");
+    expect(style.blur).toContain("blur(");
     expect(style.radius).toBeGreaterThanOrEqual(12);
-    expect(style.border).toBeGreaterThanOrEqual(1);
-    expect(style.shading).not.toBe("none");
     expect(style.shadow).not.toBe("none");
-    const alpha = Number(
-      style.background.match(/rgba\([^,]+,[^,]+,[^,]+,\s*([\d.]+)\)/)?.[1] ?? 1,
-    );
-    expect(alpha).toBe(1);
   }
 }
 
-test("premium layered surfaces cover the public page and every workspace view", async ({
+test("frosted surfaces cover the public page and workspace views", async ({
   page,
 }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.setViewportSize({ width: 1440, height: 1000 });
   await page.goto("/");
-  await expectPremiumSurface(
-    page,
-    ".saas-header, .syllabus-weave, .saas-preview, .saas-feature-grid article, .saas-start",
-  );
+  await expectGlassSurfaces(page, [
+    ".saas-header",
+    ".saas-preview",
+    ".saas-walkthrough",
+    ".saas-faq-list",
+  ]);
   await page.screenshot({
     path: "output/playwright/studio-landing.png",
     fullPage: true,
@@ -54,25 +41,28 @@ test("premium layered surfaces cover the public page and every workspace view", 
   await page
     .getByRole("button", { name: "Explore the dashboard", exact: true })
     .click();
-  await expectPremiumSurface(
-    page,
-    ".app-sidebar, .app-topbar, .dashboard-focus-card, .metrics-grid, .surface-card",
-  );
+  await expectGlassSurfaces(page, [
+    ".app-sidebar",
+    ".app-topbar",
+    ".dashboard-focus-card",
+    ".metrics-grid",
+    ".surface-card",
+  ]);
   await page.screenshot({
     path: "output/playwright/studio-dashboard.png",
     fullPage: true,
     animations: "disabled",
   });
   for (const [name, selector, slug] of [
-    ["My Subjects", ".subject-card", "subjects"],
-    ["Study Planner", ".planner-toolbar, .planner-day", "planner"],
-    ["Calendar", ".calendar-grid", "calendar"],
-    ["Analytics", ".surface-card, .metrics-grid", "analytics"],
-    ["AI Coach", ".surface-card", "coach"],
-    ["Settings", ".surface-card", "settings"],
-  ]) {
+    ["My Subjects", [".subject-card"], "subjects"],
+    ["Study Planner", [".planner-toolbar"], "planner"],
+    ["Calendar", [".calendar-grid"], "calendar"],
+    ["Analytics", [".surface-card", ".metrics-grid"], "analytics"],
+    ["AI Coach", [".surface-card"], "coach"],
+    ["Settings", [".surface-card"], "settings"],
+  ] as const) {
     await page.getByRole("button", { name, exact: true }).click();
-    await expectPremiumSurface(page, selector);
+    await expectGlassSurfaces(page, selector);
     expect(
       await page.evaluate(
         () => document.documentElement.scrollWidth <= innerWidth,
@@ -88,7 +78,7 @@ test("premium layered surfaces cover the public page and every workspace view", 
     .getByRole("button", { name: "Study Planner", exact: true })
     .click();
   await page.getByRole("button", { name: "Add session", exact: true }).click();
-  await expectPremiumSurface(page, ".modal-card");
+  await expectGlassSurfaces(page, [".modal-card"]);
   await page.screenshot({
     path: "output/playwright/studio-dialog.png",
     fullPage: true,
@@ -99,7 +89,7 @@ test("premium layered surfaces cover the public page and every workspace view", 
   await page
     .getByRole("button", { name: "Open navigation", exact: true })
     .click();
-  await expectPremiumSurface(page, ".mobile-navigation");
+  await expectGlassSurfaces(page, [".mobile-navigation"]);
   await page.screenshot({
     path: "output/playwright/studio-mobile-nav.png",
     animations: "disabled",
@@ -108,7 +98,7 @@ test("premium layered surfaces cover the public page and every workspace view", 
     .getByRole("dialog")
     .getByRole("button", { name: "Settings", exact: true })
     .click();
-  await expectPremiumSurface(page, ".surface-card");
+  await expectGlassSurfaces(page, [".surface-card"]);
   expect(
     await page.evaluate(
       () => document.documentElement.scrollWidth <= innerWidth,
@@ -121,7 +111,7 @@ test("premium layered surfaces cover the public page and every workspace view", 
   });
 });
 
-test("onboarding uses the requested black and green palette with readable controls", async ({
+test("onboarding uses the light palette with readable controls", async ({
   page,
 }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
@@ -131,13 +121,13 @@ test("onboarding uses the requested black and green palette with readable contro
     await page
       .locator("body")
       .evaluate((element) => getComputedStyle(element).backgroundColor),
-  ).toBe("rgb(15, 17, 8)");
+  ).toBe("rgb(238, 236, 227)");
   expect(
     await page
       .locator(".button-primary")
       .first()
       .evaluate((element) => getComputedStyle(element).backgroundColor),
-  ).toBe("rgb(39, 251, 107)");
+  ).toBe("rgb(32, 77, 68)");
   const contrast = await page
     .locator(".button-primary")
     .first()
@@ -162,7 +152,7 @@ test("onboarding uses the requested black and green palette with readable contro
   await page
     .getByRole("button", { name: "Start planning free", exact: true })
     .click();
-  await expectPremiumSurface(page, ".onboarding-topbar, .onboarding-card");
+  await expectGlassSurfaces(page, [".onboarding-topbar", ".onboarding-card"]);
   await page.screenshot({
     path: "output/playwright/studio-onboarding.png",
     fullPage: true,

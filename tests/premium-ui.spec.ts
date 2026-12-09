@@ -1,12 +1,27 @@
 import { test, expect } from "@playwright/test";
-test("landing preview switches subjects and views using accessible text controls", async ({
+
+test("the sample planner filters sessions, tracks progress across views, and resets", async ({
   page,
 }) => {
   await page.goto("/");
+  const preview = page.getByRole("region", {
+    name: "Interactive sample workspace",
+  });
   await page
     .getByRole("button", { name: "Preview Mathematics", exact: true })
     .click();
-  await expect(page.locator(".saas-preview")).toContainText("Differentiation");
+  await expect(preview).toContainText("Differentiation");
+  await preview.getByRole("button", { name: /Thursday, 19 November/ }).click();
+  await expect(preview.locator(".preview-plan-list")).toContainText("Integration");
+  await expect(preview.locator(".preview-plan-list")).not.toContainText(
+    "Differentiation",
+  );
+  const integration = preview.getByRole("button", {
+    name: "Mark Integration complete",
+  });
+  await integration.click();
+  await expect(integration).toHaveAttribute("aria-pressed", "true");
+  await expect(preview).toContainText("2 of 3 topics complete");
   await page
     .getByRole("button", { name: "Topic progress", exact: true })
     .click();
@@ -14,9 +29,12 @@ test("landing preview switches subjects and views using accessible text controls
   await expect(
     page.getByRole("button", { name: "Topic progress", exact: true }),
   ).toHaveAttribute("aria-pressed", "true");
+  await expect(integration).toHaveAttribute("aria-pressed", "true");
   await page.getByRole("button", { name: "Weekly plan", exact: true }).click();
   await expect(page.locator(".preview-plan-list")).toBeVisible();
-  await expect(page.locator(".saas-site svg.lucide")).toHaveCount(0);
+  await preview.getByRole("button", { name: "Reset sample planner" }).click();
+  await expect(preview).toContainText("Operating Systems");
+  await expect(preview).toContainText("1 of 3 topics complete");
   await page.screenshot({
     animations: "disabled",
     path: "output/playwright/premium-landing-desktop.png",
@@ -59,7 +77,7 @@ test("landing navigation, FAQ and sign-in remain keyboard accessible", async ({
   await expect(menu).toHaveAttribute("aria-expanded", "true");
   await page.keyboard.press("Tab");
   await expect(
-    page.getByRole("link", { name: "Workspace", exact: true }),
+    page.getByRole("link", { name: "Sample week", exact: true }),
   ).toBeFocused();
   await page.keyboard.press("Escape");
   await expect(menu).toBeFocused();
@@ -147,13 +165,13 @@ test("premium entrances finish and live reduced motion keeps content visible", a
 test("reduced motion keeps navigation and dialogs usable on a small phone", async ({
   page,
 }) => {
-  await page.emulateMedia({ reducedMotion: "reduce", colorScheme: "light" });
+  await page.emulateMedia({ reducedMotion: "reduce", colorScheme: "dark" });
   await page.setViewportSize({ width: 375, height: 812 });
   await page.goto("/");
   await page
     .getByRole("button", { name: "Explore the dashboard", exact: true })
     .click();
-  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
   expect(
     await page
       .locator(".workspace-page-transition")

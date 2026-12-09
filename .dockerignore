@@ -9,6 +9,7 @@ dist
 build
 coverage
 output
+tmp
 test-results
 playwright-report
 .playwright-cli
@@ -21,6 +22,8 @@ tests
 **/.netrc
 **/*service-account*.json
 **/*serviceAccount*.json
+**/firebase-admin.json
+**/*-firebase-adminsdk-*.json
 **/*.pem
 **/*.p12
 **/*.key

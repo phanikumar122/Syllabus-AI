@@ -118,18 +118,17 @@ test("background service worker installs and activates on localhost", async ({
   expect(result).toBe("http://127.0.0.1:3000/sw.js");
 });
 
-test("workspace is dark only with text controls and retains legacy saved preferences", async ({
+test("the light workspace still loads legacy saved preferences", async ({
   page,
 }) => {
   await page.evaluate(() => {
     const state = JSON.parse(localStorage.getItem("syllabus-ai-workspace-v3")!);
-    state.preferences.theme = "light";
+    state.preferences.theme = "system";
     localStorage.setItem("syllabus-ai-workspace-v3", JSON.stringify(state));
   });
   await page.reload();
   await page.getByRole("button", { name: "Explore the dashboard" }).click();
-  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
-  await expect(page.locator(".app-frame svg.lucide")).toHaveCount(0);
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
   await page.getByRole("button", { name: "Settings", exact: true }).click();
   await expect(
     page.getByRole("combobox", { name: "Theme", exact: true }),
