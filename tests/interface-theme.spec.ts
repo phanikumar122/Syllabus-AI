@@ -1,6 +1,6 @@
 import { test, expect, type Page } from "@playwright/test";
 
-async function expectNeoSurface(page: Page, selector: string) {
+async function expectPremiumSurface(page: Page, selector: string) {
   const panels = page.locator(selector);
   for (const part of selector.split(",")) {
     await expect(page.locator(part.trim()).first()).toBeAttached();
@@ -11,7 +11,9 @@ async function expectNeoSurface(page: Page, selector: string) {
       return {
         blur: computed.backdropFilter,
         background: computed.backgroundColor,
-        radius: computed.borderTopLeftRadius,
+        radius: Math.max(parseFloat(computed.borderTopLeftRadius), parseFloat(computed.borderTopRightRadius)),
+        shading: computed.backgroundImage,
+        shadow: computed.boxShadow,
         border: Math.max(
           ...[
             computed.borderTopWidth,
@@ -23,8 +25,10 @@ async function expectNeoSurface(page: Page, selector: string) {
       };
     });
     expect(style.blur).toBe("none");
-    expect(parseFloat(style.radius)).toBeLessThanOrEqual(2);
-    expect(style.border).toBeGreaterThanOrEqual(2);
+    expect(style.radius).toBeGreaterThanOrEqual(12);
+    expect(style.border).toBeGreaterThanOrEqual(1);
+    expect(style.shading).not.toBe("none");
+    expect(style.shadow).not.toBe("none");
     const alpha = Number(
       style.background.match(/rgba\([^,]+,[^,]+,[^,]+,\s*([\d.]+)\)/)?.[1] ?? 1,
     );
@@ -32,30 +36,30 @@ async function expectNeoSurface(page: Page, selector: string) {
   }
 }
 
-test("neobrutal theme covers the public page and every workspace view", async ({
+test("premium layered surfaces cover the public page and every workspace view", async ({
   page,
 }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.setViewportSize({ width: 1440, height: 1000 });
   await page.goto("/");
-  await expectNeoSurface(
+  await expectPremiumSurface(
     page,
-    ".saas-header, .saas-preview, .saas-feature-grid article, .saas-start, .saas-faq, .saas-footer",
+    ".saas-header, .syllabus-weave, .saas-preview, .saas-feature-grid article, .saas-start",
   );
   await page.screenshot({
-    path: "output/playwright/neo-landing.png",
+    path: "output/playwright/studio-landing.png",
     fullPage: true,
     animations: "disabled",
   });
   await page
     .getByRole("button", { name: "Explore the dashboard", exact: true })
     .click();
-  await expectNeoSurface(
+  await expectPremiumSurface(
     page,
     ".app-sidebar, .app-topbar, .dashboard-focus-card, .metrics-grid, .surface-card",
   );
   await page.screenshot({
-    path: "output/playwright/neo-dashboard.png",
+    path: "output/playwright/studio-dashboard.png",
     fullPage: true,
     animations: "disabled",
   });
@@ -68,14 +72,14 @@ test("neobrutal theme covers the public page and every workspace view", async ({
     ["Settings", ".surface-card", "settings"],
   ]) {
     await page.getByRole("button", { name, exact: true }).click();
-    await expectNeoSurface(page, selector);
+    await expectPremiumSurface(page, selector);
     expect(
       await page.evaluate(
         () => document.documentElement.scrollWidth <= innerWidth,
       ),
     ).toBeTruthy();
     await page.screenshot({
-      path: `output/playwright/neo-${slug}.png`,
+      path: `output/playwright/studio-${slug}.png`,
       fullPage: true,
       animations: "disabled",
     });
@@ -84,9 +88,9 @@ test("neobrutal theme covers the public page and every workspace view", async ({
     .getByRole("button", { name: "Study Planner", exact: true })
     .click();
   await page.getByRole("button", { name: "Add session", exact: true }).click();
-  await expectNeoSurface(page, ".modal-card");
+  await expectPremiumSurface(page, ".modal-card");
   await page.screenshot({
-    path: "output/playwright/neo-dialog.png",
+    path: "output/playwright/studio-dialog.png",
     fullPage: true,
     animations: "disabled",
   });
@@ -95,23 +99,23 @@ test("neobrutal theme covers the public page and every workspace view", async ({
   await page
     .getByRole("button", { name: "Open navigation", exact: true })
     .click();
-  await expectNeoSurface(page, ".mobile-navigation");
+  await expectPremiumSurface(page, ".mobile-navigation");
   await page.screenshot({
-    path: "output/playwright/neo-mobile-nav.png",
+    path: "output/playwright/studio-mobile-nav.png",
     animations: "disabled",
   });
   await page
     .getByRole("dialog")
     .getByRole("button", { name: "Settings", exact: true })
     .click();
-  await expectNeoSurface(page, ".surface-card");
+  await expectPremiumSurface(page, ".surface-card");
   expect(
     await page.evaluate(
       () => document.documentElement.scrollWidth <= innerWidth,
     ),
   ).toBeTruthy();
   await page.screenshot({
-    path: "output/playwright/neo-mobile-settings.png",
+    path: "output/playwright/studio-mobile-settings.png",
     fullPage: true,
     animations: "disabled",
   });
@@ -158,9 +162,9 @@ test("onboarding uses the requested black and green palette with readable contro
   await page
     .getByRole("button", { name: "Start planning free", exact: true })
     .click();
-  await expectNeoSurface(page, ".onboarding-topbar, .onboarding-card");
+  await expectPremiumSurface(page, ".onboarding-topbar, .onboarding-card");
   await page.screenshot({
-    path: "output/playwright/neo-onboarding.png",
+    path: "output/playwright/studio-onboarding.png",
     fullPage: true,
     animations: "disabled",
   });
@@ -178,7 +182,7 @@ test("onboarding uses the requested black and green palette with readable contro
     page.getByRole("textbox", { name: "Topics for Physics", exact: true }),
   ).toBeVisible();
   await page.screenshot({
-    path: "output/playwright/neo-mobile-onboarding.png",
+    path: "output/playwright/studio-mobile-onboarding.png",
     fullPage: true,
     animations: "disabled",
   });

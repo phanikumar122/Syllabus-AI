@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import type { ReactNode, FormEvent } from "react";
+import type { CSSProperties, ReactNode, FormEvent } from "react";
 import { Dialog } from "@base-ui/react/dialog";
 import AccountServices from "./AccountServices";
 
@@ -319,14 +319,25 @@ export function DashboardPage({
       s.topics.filter((t) => t.status !== "Complete").map((t) => ({ s, t })),
     )
     .sort((a, b) => a.s.examDate.localeCompare(b.s.examDate))[0];
+  const visibleSubjects = state.subjects.filter((subject) =>
+    matches(subject.name, searchQuery),
+  );
+  const hasSubjects = state.subjects.length > 0;
+  const focusTitle =
+    next?.t.title ??
+    (topics.length ? "All topics complete." : "Build your first study plan.");
   return (
     <div className="app-page dashboard-page">
       <Heading
-        title={`Welcome back, ${displayName.split(" ")[0]}`}
-        description={format(new Date(), "EEEE, MMMM d · yyyy")}
+        title={
+          displayName === "Local learner"
+            ? "Your study overview."
+            : `Welcome back, ${displayName.split(" ")[0]}.`
+        }
+        description={format(new Date(), "EEEE, MMMM d, yyyy")}
       >
         <button
-          className="button button-primary"
+          className="button button-secondary"
           onClick={() => onNavigate("planner")}
         >
           Open study plan
@@ -334,12 +345,18 @@ export function DashboardPage({
       </Heading>
       <section className="dashboard-focus-card">
         <div>
-          <span className="section-kicker">Next recommended topic</span>
-          <h2>{next ? next.t.title : "Make room for your next goal."}</h2>
+          <span className="section-kicker">
+            {next ? "Next recommended topic" : "Your syllabus"}
+          </span>
+          <h2>{focusTitle}</h2>
           <p>
             {next
-              ? `${next.s.name} · ${next.t.priority} priority · ${next.t.minutes} minutes estimated effort`
-              : "Add a subject and its topics to build your plan."}
+              ? `${next.s.name} · ${next.t.priority} priority · ${next.t.minutes} min estimated`
+              : topics.length
+                ? "Review a finished topic or add the next one to your syllabus."
+                : hasSubjects
+                  ? "Add topics to a subject to start planning sessions."
+                  : "Add a subject and its topics to build your plan."}
           </p>
           <button
             className="button button-primary"
@@ -347,13 +364,32 @@ export function DashboardPage({
               next ? onSelectSubject(next.s.id) : onNavigate("subjects")
             }
           >
-            {next ? "Open topic workspace" : "Add your first subject"}{" "}
+            {next
+              ? "Open topic workspace"
+              : hasSubjects
+                ? "Review subjects"
+                : "Add your first subject"}
           </button>
         </div>
-        <div className="focus-number">
-          {topics.length ? Math.round((complete / topics.length) * 100) : 0}
-          <span>% complete</span>
-        </div>
+        {next && (
+          <div className="focus-course">
+            <div
+              className="focus-dial"
+              style={
+                { "--completion": `${progress(next.s)}%` } as CSSProperties
+              }
+            >
+              <strong>
+                {progress(next.s)}
+                <small>%</small>
+              </strong>
+            </div>
+            <span>Course progress</span>
+            <small>
+              {done(next.s)} of {next.s.topics.length} topics
+            </small>
+          </div>
+        )}
       </section>
       <div className="metrics-grid">
         {[
@@ -427,26 +463,31 @@ export function DashboardPage({
             Manage subjects
           </button>
         </div>
-        {state.subjects
-          .filter((s) => matches(s.name, searchQuery))
-          .map((s) => (
-            <button
-              className="subject-progress-row"
-              key={s.id}
-              onClick={() => onSelectSubject(s.id)}
-            >
-              <span
-                className="subject-color-dot"
-                style={{ background: s.color }}
-              />
-              <strong>{s.name}</strong>
-              <span>Exam {dateLabel(s.examDate)}</span>
-              <div className="progress-bar">
-                <i style={{ width: `${progress(s)}%`, background: s.color }} />
-              </div>
-              <b>{progress(s)}%</b>
-            </button>
-          ))}
+        {visibleSubjects.map((s) => (
+          <button
+            className="subject-progress-row"
+            key={s.id}
+            onClick={() => onSelectSubject(s.id)}
+          >
+            <span
+              className="subject-color-dot"
+              style={{ background: s.color }}
+            />
+            <strong>{s.name}</strong>
+            <span>Exam {dateLabel(s.examDate)}</span>
+            <div className="progress-bar">
+              <i style={{ width: `${progress(s)}%`, background: s.color }} />
+            </div>
+            <b>{progress(s)}%</b>
+          </button>
+        ))}
+        {!visibleSubjects.length && (
+          <Empty>
+            {hasSubjects
+              ? "No subjects match your search."
+              : "Add a subject to track your progress."}
+          </Empty>
+        )}
       </section>
     </div>
   );
@@ -489,7 +530,7 @@ function SubjectForm({
       id: makeId(),
       name: "",
       examDate: addDateDays(todayKey(), 30),
-      color: "#27fb6b",
+      color: "#2d695a",
       difficulty: "Medium",
       topics: [],
     },
@@ -586,6 +627,9 @@ export function SubjectsPage({
 }: ViewProps) {
   const [editing, setEditing] = useState<Subject | null | undefined>(undefined),
     [deleting, setDeleting] = useState<Subject | null>(null);
+  const visibleSubjects = state.subjects.filter((s) =>
+    matches(`${s.name} ${s.topics.map((t) => t.title).join(" ")}`, searchQuery),
+  );
   return (
     <div className="app-page">
       <Heading
@@ -600,48 +644,50 @@ export function SubjectsPage({
         </button>
       </Heading>
       <div className="subject-card-grid">
-        {state.subjects
-          .filter((s) =>
-            matches(
-              `${s.name} ${s.topics.map((t) => t.title).join(" ")}`,
-              searchQuery,
-            ),
-          )
-          .map((s) => (
-            <article className="subject-card" key={s.id}>
-              <div className="subject-card-top">
-                <span className="difficulty-badge">{s.difficulty} load</span>
-              </div>
-              <button
-                className="subject-open"
-                onClick={() => onSelectSubject(s.id)}
-              >
-                <h2>{s.name}</h2>
-                <p>
-                  {s.topics.length} topics · Exam {dateLabel(s.examDate)}
-                </p>
+        {visibleSubjects.map((s) => (
+          <article
+            className="subject-card"
+            key={s.id}
+            style={{ "--course-color": s.color } as CSSProperties}
+          >
+            <div className="subject-card-top">
+              <span className="course-book" aria-hidden="true" />
+              <span className="difficulty-badge">{s.difficulty} load</span>
+            </div>
+            <button
+              className="subject-open"
+              onClick={() => onSelectSubject(s.id)}
+            >
+              <h2>{s.name}</h2>
+              <p>
+                {s.topics.length} topics · Exam {dateLabel(s.examDate)}
+              </p>
+            </button>
+            <div className="progress-bar">
+              <i style={{ width: `${progress(s)}%`, background: s.color }} />
+            </div>
+            <div className="subject-card-footer">
+              <b>{progress(s)}% complete</b>
+              <button className="text-button" onClick={() => setEditing(s)}>
+                Edit
               </button>
-              <div className="progress-bar">
-                <i style={{ width: `${progress(s)}%`, background: s.color }} />
-              </div>
-              <div className="subject-card-footer">
-                <b>{progress(s)}% complete</b>
-                <button className="text-button" onClick={() => setEditing(s)}>
-                  Edit
-                </button>
-                <button
-                  className="utility-button danger-action"
-                  onClick={() => setDeleting(s)}
-                  aria-label={`Delete ${s.name}`}
-                >
-                  Delete
-                </button>
-              </div>
-            </article>
-          ))}
+              <button
+                className="utility-button danger-action"
+                onClick={() => setDeleting(s)}
+                aria-label={`Delete ${s.name}`}
+              >
+                Delete
+              </button>
+            </div>
+          </article>
+        ))}
       </div>
-      {!state.subjects.length && (
-        <Empty>Add your first subject to start planning.</Empty>
+      {!visibleSubjects.length && (
+        <Empty>
+          {state.subjects.length
+            ? "No subjects match your search."
+            : "Add your first subject to start planning."}
+        </Empty>
       )}
       {editing !== undefined && (
         <SubjectForm
@@ -1201,9 +1247,14 @@ function SessionForm({
     </Modal>
   );
 }
-export function PlannerPage({ state, actions, searchQuery }: ViewProps) {
-  const [cursor, setCursor] = useState(todayKey()),
-    [mode, setMode] = useState("Week"),
+export function PlannerPage({
+  state,
+  actions,
+  searchQuery,
+  initialDay,
+}: ViewProps & { initialDay?: string }) {
+  const [cursor, setCursor] = useState(initialDay ?? todayKey()),
+    [mode, setMode] = useState(initialDay ? "Day" : "Week"),
     [subjectId, setSubjectId] = useState("all"),
     [editing, setEditing] = useState<StudySession | null>(null),
     [deleting, setDeleting] = useState<StudySession | null>(null);
@@ -1384,37 +1435,95 @@ export function PlannerPage({ state, actions, searchQuery }: ViewProps) {
     </div>
   );
 }
-export function CalendarPage({ state, searchQuery, onNavigate }: ViewProps) {
-  const [month, setMonth] = useState(new Date()),
+type CalendarEntry = {
+  id: string;
+  subject: Subject;
+  title: string;
+  time?: string;
+};
+
+export function CalendarPage({
+  state,
+  searchQuery,
+  onSelectSubject,
+  onOpenDay,
+}: ViewProps & { onOpenDay: (day: string) => void }) {
+  const [selectedDay, setSelectedDay] = useState(todayKey),
     [filter, setFilter] = useState("all");
+  const month = parseISO(selectedDay);
+  const today = todayKey();
   const days = eachDayOfInterval({
     start: startOfWeek(startOfMonth(month), { weekStartsOn: 1 }),
     end: endOfWeek(endOfMonth(month), { weekStartsOn: 1 }),
   });
+  const entries = new Map(
+    days.map((day) => [todayKey(day), [] as CalendarEntry[]]),
+  );
+  const subjects = new Map(
+    state.subjects
+      .filter(
+        (subject) =>
+          (filter === "all" || subject.id === filter) &&
+          matches(
+            `${subject.name} ${subject.topics.map((topic) => topic.title).join(" ")}`,
+            searchQuery,
+          ),
+      )
+      .map((subject) => [subject.id, subject]),
+  );
+  for (const subject of subjects.values()) {
+    entries
+      .get(subject.examDate)
+      ?.push({ id: `exam-${subject.id}`, subject, title: subject.name });
+  }
+  for (const session of state.sessions) {
+    const subject = subjects.get(session.subjectId);
+    const dayEntries = entries.get(session.date);
+    if (!subject || !dayEntries) continue;
+    dayEntries.push({
+      id: `session-${session.id}`,
+      subject,
+      time: session.start,
+      title:
+        subject.topics.find((topic) => topic.id === session.topicId)?.title ??
+        "Archived topic",
+    });
+  }
+  for (const items of entries.values())
+    items.sort((a, b) => (a.time ?? "").localeCompare(b.time ?? ""));
+  const openEntry = (entry: CalendarEntry, day: string) =>
+    entry.time ? onOpenDay(day) : onSelectSubject(entry.subject.id);
+  const agenda = entries.get(selectedDay) ?? [];
   return (
     <div className="app-page">
       <Heading
         title="Calendar"
         description="See study blocks and exam deadlines together."
       />
-      <div className="planner-toolbar">
-        <div className="toolbar-filters">
+      <div className="planner-toolbar calendar-toolbar">
+        <div className="calendar-month">
           <button
             className="utility-button"
             aria-label="Previous month"
-            onClick={() => setMonth(addMonths(month, -1))}
+            onClick={() => setSelectedDay(todayKey(addMonths(month, -1)))}
           >
             Previous
           </button>
-          <h2>{format(month, "MMMM yyyy")}</h2>
+          <h2 aria-live="polite">{format(month, "MMMM yyyy")}</h2>
           <button
             className="utility-button"
             aria-label="Next month"
-            onClick={() => setMonth(addMonths(month, 1))}
+            onClick={() => setSelectedDay(todayKey(addMonths(month, 1)))}
           >
             Next
           </button>
         </div>
+        <button
+          className="text-button calendar-today"
+          onClick={() => setSelectedDay(today)}
+        >
+          Today
+        </button>
         <label>
           Subject{" "}
           <select
@@ -1431,7 +1540,7 @@ export function CalendarPage({ state, searchQuery, onNavigate }: ViewProps) {
           </select>
         </label>
       </div>
-      <div className="calendar-scroll">
+      <div className="calendar-layout">
         <div className="calendar-grid">
           {["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map((d) => (
             <div className="calendar-weekday" key={d}>
@@ -1440,50 +1549,79 @@ export function CalendarPage({ state, searchQuery, onNavigate }: ViewProps) {
           ))}
           {days.map((day) => {
             const date = todayKey(day);
-            const subjects = state.subjects.filter(
-              (s) =>
-                (filter === "all" || s.id === filter) &&
-                matches(
-                  `${s.name} ${s.topics.map((t) => t.title).join(" ")}`,
-                  searchQuery,
-                ),
-            );
-            const ids = new Set(subjects.map((s) => s.id));
+            const items = entries.get(date) ?? [];
             return (
               <div
                 className={`calendar-cell ${day.getMonth() !== month.getMonth() ? "outside-month" : ""}`}
+                data-today={date === today || undefined}
                 key={date}
               >
-                <strong>{format(day, "d")}</strong>
-                {subjects
-                  .filter((s) => s.examDate === date)
-                  .map((s) => (
-                    <div
-                      className="calendar-event exam"
-                      style={{ borderColor: s.color }}
-                      key={s.id}
-                    >
-                      Exam · {s.name}
-                    </div>
-                  ))}
-                {state.sessions
-                  .filter((s) => s.date === date && ids.has(s.subjectId))
-                  .map((s) => (
-                    <button
-                      className="calendar-event"
-                      onClick={() => onNavigate("planner")}
-                      key={s.id}
-                    >
-                      {s.start} ·{" "}
-                      {state.subjects
-                        .flatMap((v) => v.topics)
-                        .find((t) => t.id === s.topicId)?.title || "Archived"}
-                    </button>
-                  ))}
+                <time
+                  dateTime={date}
+                  className="calendar-date"
+                  aria-current={date === today ? "date" : undefined}
+                >
+                  {format(day, "d")}
+                </time>
+                <button
+                  className="calendar-pick"
+                  aria-label={`${format(day, "EEEE, MMMM d, yyyy")}, ${items.length} events`}
+                  aria-current={date === today ? "date" : undefined}
+                  aria-pressed={date === selectedDay}
+                  onClick={() => setSelectedDay(date)}
+                >
+                  {format(day, "d")}
+                  <span aria-hidden="true">
+                    {items.slice(0, 3).map((item) => (
+                      <i
+                        key={item.id}
+                        style={{ backgroundColor: item.subject.color }}
+                      />
+                    ))}
+                  </span>
+                </button>
+                {items.map((item) => (
+                  <button
+                    key={item.id}
+                    className={`calendar-event${item.time ? "" : " exam"}`}
+                    style={{ borderLeftColor: item.subject.color }}
+                    onClick={() => openEntry(item, date)}
+                  >
+                    {item.time ?? "Exam"} · {item.title}
+                  </button>
+                ))}
               </div>
             );
           })}
         </div>
+        <section
+          className="surface-card calendar-agenda"
+          aria-labelledby="agenda-heading"
+        >
+          <div className="card-heading-row">
+            <h2 id="agenda-heading">{format(month, "EEEE, MMM d")}</h2>
+            <button
+              className="text-button"
+              onClick={() => onOpenDay(selectedDay)}
+            >
+              View day in planner
+            </button>
+          </div>
+          {agenda.length ? (
+            agenda.map((item) => (
+              <button
+                className="agenda-item"
+                key={item.id}
+                onClick={() => openEntry(item, selectedDay)}
+              >
+                <span>{item.time ?? "Exam"}</span>
+                <strong>{item.title}</strong>
+              </button>
+            ))
+          ) : (
+            <Empty>No sessions or exams on this day.</Empty>
+          )}
+        </section>
       </div>
     </div>
   );
@@ -1509,7 +1647,7 @@ export function AnalyticsPage({ state }: ViewProps) {
         </div>
         <FocusChart state={state} range={range} />
       </section>
-      <div className="metrics-grid">
+      <div className="metrics-grid metrics-three">
         <article className="metric-card">
           <span>Total recorded study</span>
           <strong>

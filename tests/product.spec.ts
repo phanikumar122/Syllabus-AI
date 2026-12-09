@@ -8,6 +8,38 @@ test("dashboard charts have visible space on desktop", async ({ page }) => {
   await expect(chart).toBeVisible();
   expect((await chart.boundingBox())!.height).toBeGreaterThan(150);
 });
+
+test("the phone calendar shows the whole month and opens the selected day in the planner", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 780 });
+  await page.getByRole("button", { name: "Open navigation" }).click();
+  await page.getByRole("button", { name: "Calendar", exact: true }).click();
+  await page.getByRole("button", { name: "Next month" }).click();
+  const cell = page.locator(".calendar-cell:not(.outside-month)").nth(14);
+  const date = await cell.locator("time").getAttribute("datetime");
+  const pick = cell.getByRole("button");
+  await pick.click();
+  await expect(pick).toHaveAttribute("aria-pressed", "true");
+  const calendar = page.locator(".calendar-grid");
+  expect(
+    await calendar.evaluate(
+      (el) =>
+        el.scrollWidth <= el.clientWidth &&
+        el.getBoundingClientRect().right <= innerWidth,
+    ),
+  ).toBe(true);
+  await page.getByRole("button", { name: "View day in planner" }).click();
+  await expect(page).toHaveURL(new RegExp(`#planner/${date}$`));
+  await expect(
+    page.getByRole("button", { name: "Day", exact: true }),
+  ).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator(".planner-day header strong")).toHaveText("15");
+  await page.getByRole("link", { name: "Skip to content" }).focus();
+  await page.keyboard.press("Enter");
+  await expect(page.locator("#workspace-content")).toBeFocused();
+  await expect(page).toHaveURL(new RegExp(`#planner/${date}$`));
+});
 test("invalid session cannot be saved", async ({ page }) => {
   await page
     .getByRole("button", { name: "Study Planner", exact: true })

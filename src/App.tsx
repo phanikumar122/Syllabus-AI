@@ -1,5 +1,7 @@
-import { lazy, Suspense, useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import AppShell from "./components/AppShell";
+import SignInDialog from "./components/SignInDialog";
+import { validDate } from "./domain/workspace";
 import { useDemoState } from "./hooks/useDemoState";
 import {
   disableBrowserPush,
@@ -9,6 +11,7 @@ import {
   isFirebaseConfigured,
   observeAuth,
   signInWithGoogle,
+  signInWithGithub,
   signOutUser,
   type User,
 } from "./lib/firebase";
@@ -42,22 +45,24 @@ const validPages = [
 ];
 const readRoute = () => {
   const [page, id] = location.hash.slice(1).split("/");
-  let subjectId: string | null = null;
+  let detail: string | null = null;
   try {
-    subjectId = id ? decodeURIComponent(id) : null;
+    detail = id ? decodeURIComponent(id) : null;
   } catch {
     /* Invalid routes fall back to the subject list. */
   }
   return {
     page: validPages.includes(page) ? (page as PageId) : ("overview" as PageId),
-    id: subjectId,
+    id: detail,
   };
 };
 export default function App() {
   const [user, setUser] = useState<User | null>(null),
     [authReady, setAuthReady] = useState(!isFirebaseConfigured),
     [authBusy, setAuthBusy] = useState(false),
-    [authError, setAuthError] = useState("");
+    [authError, setAuthError] = useState(""),
+    [signInOpen, setSignInOpen] = useState(false);
+  const signInTrigger = useRef<HTMLElement | null>(null);
   const actions = useDemoState({
     userId: user?.uid,
     cloudEnabled: isFirebaseConfigured && Boolean(user),
@@ -82,8 +87,9 @@ export default function App() {
       setExperience(actions.state.onboardingComplete ? "app" : "onboarding");
   }, [user, actions.ready, actions.state.onboardingComplete]);
   useEffect(() => {
-    document.documentElement.dataset.theme = "dark";
-  }, []);
+    if (experience !== "landing")
+      window.scrollTo({ top: 0, behavior: "instant" });
+  }, [experience]);
   useEffect(() => {
     const change = () => {
       setRoute(readRoute());
@@ -96,35 +102,57 @@ export default function App() {
       clearInterval(timer);
     };
   }, []);
-  const navigate = (page: PageId) => {
-    location.hash = page;
-    setRoute({ page, id: null });
+  const navigate = (page: PageId, detail: string | null = null) => {
+    location.hash = detail ? `${page}/${encodeURIComponent(detail)}` : page;
+    setRoute({ page, id: detail });
     setSearchQuery("");
   };
   const select = (id: string) => {
-    location.hash = `subject/${encodeURIComponent(id)}`;
-    setRoute({ page: "subject", id });
-    setSearchQuery("");
+    navigate("subject", id);
   };
   const enter = () => {
     setExperience("app");
     navigate("overview");
   };
-  const start = async () => {
+  const openSignIn = () => {
+    signInTrigger.current =
+      document.activeElement instanceof HTMLElement
+        ? document.activeElement
+        : null;
     setAuthError("");
-    if (!isFirebaseConfigured) {
-      setExperience("onboarding");
-      return;
-    }
-    if (user) {
-      setExperience(actions.state.onboardingComplete ? "app" : "onboarding");
-      return;
-    }
+    setSignInOpen(true);
+  };
+  const openWorkspace = () => {
+    setAuthError("");
+    if (actions.state.onboardingComplete) enter();
+    else setExperience("onboarding");
+  };
+  const goHome = () => {
+    setExperience("landing");
+    location.hash = "top";
+    setSearchQuery("");
+    window.scrollTo({ top: 0, behavior: "instant" });
+  };
+  const signIn = async (provider: "google" | "github") => {
+    if (authBusy) return;
+    setAuthError("");
     setAuthBusy(true);
     try {
-      await signInWithGoogle();
+      await (provider === "github" ? signInWithGithub() : signInWithGoogle());
+      setSignInOpen(false);
     } catch (e) {
-      setAuthError((e as Error).message);
+      const code = (e as { code?: string }).code;
+      if (
+        code !== "auth/popup-closed-by-user" &&
+        code !== "auth/cancelled-popup-request"
+      )
+        setAuthError(
+          code === "auth/account-exists-with-different-credential"
+            ? "An account already uses this email. Sign in with the provider you used before to access your existing workspace."
+            : code === "auth/popup-blocked"
+              ? "Your browser blocked the sign-in window. Allow pop-ups for this site and try again."
+              : (e as Error).message,
+        );
     } finally {
       setAuthBusy(false);
     }
@@ -140,14 +168,20 @@ export default function App() {
     try {
       if (user) await disableBrowserPush();
       if (user) await signOutUser();
-      setExperience("landing");
-      navigate("overview");
+      goHome();
     } catch (e) {
       setAuthError((e as Error).message);
     }
   };
   const loading = (
-    <div className="app-loading">
+    <div className="app-loading" role="status">
+      <img
+        className="workspace-brandmark"
+        src="/favicon.svg"
+        alt=""
+        width="35"
+        height="35"
+      />
       <strong>Preparing your workspace…</strong>
     </div>
   );
@@ -195,7 +229,7 @@ export default function App() {
     );
   const displayName = user?.displayName || "Local learner",
     props = {
-      onSignIn: isFirebaseConfigured ? () => void start() : undefined,
+      onSignIn: isFirebaseConfigured ? openSignIn : undefined,
       state: actions.state,
       actions,
       searchQuery,
@@ -211,9 +245,13 @@ export default function App() {
     ) : route.page === "subject" ? (
       <SubjectDetailPage key={route.id} {...props} subjectId={route.id} />
     ) : route.page === "planner" ? (
-      <PlannerPage {...props} />
+      <PlannerPage
+        key={route.id}
+        {...props}
+        initialDay={validDate(route.id) ? route.id : undefined}
+      />
     ) : route.page === "calendar" ? (
-      <CalendarPage {...props} />
+      <CalendarPage {...props} onOpenDay={(day) => navigate("planner", day)} />
     ) : route.page === "analytics" ? (
       <AnalyticsPage {...props} />
     ) : route.page === "coach" ? (
@@ -224,17 +262,23 @@ export default function App() {
   return (
     <Suspense fallback={loading}>
       {experience === "landing" ? (
-        <LandingPage onStart={start} onExplore={enter} startBusy={authBusy} />
+        <LandingPage
+          onStart={openWorkspace}
+          onSignIn={openSignIn}
+          onExplore={enter}
+          startBusy={authBusy}
+        />
       ) : experience === "onboarding" ? (
         <Onboarding
           key={actions.scope}
           actions={actions}
           onComplete={enter}
-          onExit={() => setExperience("landing")}
+          onExit={goHome}
         />
       ) : (
         <AppShell
           activePage={route.page}
+          pageDetail={route.id}
           onNavigate={navigate}
           onSelectSubject={select}
           onLogout={() => void logout()}
@@ -246,7 +290,27 @@ export default function App() {
           {page}
         </AppShell>
       )}
-      {authError && (
+      <SignInDialog
+        open={signInOpen}
+        returnFocus={signInTrigger}
+        onClose={() => {
+          setSignInOpen(false);
+          setAuthError("");
+        }}
+        configured={isFirebaseConfigured}
+        busy={authBusy}
+        error={authError}
+        onSignIn={(provider) => void signIn(provider)}
+        onContinueLocally={
+          experience === "landing"
+            ? () => {
+                setSignInOpen(false);
+                openWorkspace();
+              }
+            : undefined
+        }
+      />
+      {authError && !signInOpen && (
         <div className="auth-feedback is-visible" role="alert">
           {authError}
         </div>

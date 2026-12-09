@@ -9,7 +9,7 @@ const dateFromToday = (offset: number) => {
 
 export const DEMO_TODAY = dateFromToday(0);
 
-export const subjectColors = ['#27FB6B', '#B4F8C5', '#D6EC98', '#98B07E', '#F3F7ED', '#75B95D'];
+export const subjectColors = ['#2D695A', '#A2523D', '#527A8C', '#7C6B43', '#836F75', '#466C74'];
 
 const topic = (
   id: string,
@@ -26,7 +26,7 @@ export const initialSubjects: Subject[] = [
   {
     id: 'dsa',
     name: 'Data Structures & Algorithms',
-    color: '#27FB6B',
+    color: subjectColors[0],
     examDate: dateFromToday(26),
     difficulty: 'Heavy',
     topics: [
@@ -41,7 +41,7 @@ export const initialSubjects: Subject[] = [
   {
     id: 'os',
     name: 'Operating Systems',
-    color: '#B4F8C5',
+    color: subjectColors[1],
     examDate: dateFromToday(31),
     difficulty: 'Heavy',
     topics: [
@@ -55,7 +55,7 @@ export const initialSubjects: Subject[] = [
   {
     id: 'dbms',
     name: 'Database Management Systems',
-    color: '#D6EC98',
+    color: subjectColors[2],
     examDate: dateFromToday(38),
     difficulty: 'Medium',
     topics: [
@@ -69,7 +69,7 @@ export const initialSubjects: Subject[] = [
   {
     id: 'networks',
     name: 'Computer Networks',
-    color: '#98B07E',
+    color: subjectColors[3],
     examDate: dateFromToday(44),
     difficulty: 'Medium',
     topics: [

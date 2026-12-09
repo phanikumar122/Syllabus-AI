@@ -1,22 +1,37 @@
 import { useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { Dialog } from "@base-ui/react/dialog";
+import { motion } from "framer-motion";
+import {
+  Bell,
+  BookOpen,
+  CalendarDays,
+  CalendarRange,
+  ChartColumn,
+  LayoutDashboard,
+  Menu,
+  MessagesSquare,
+  Search,
+  Settings2,
+} from "lucide-react";
 import type { DemoActions } from "../hooks/useDemoState";
+import { useMotionPreference } from "../hooks/useMotionPreference";
 import type { PageId } from "../types";
 import type { User } from "../lib/firebase";
 import { todayKey } from "../domain/workspace";
 const pages = [
-  { id: "overview", label: "Overview" },
-  { id: "subjects", label: "My Subjects" },
-  { id: "planner", label: "Study Planner" },
-  { id: "calendar", label: "Calendar" },
-  { id: "analytics", label: "Analytics" },
-  { id: "coach", label: "AI Coach" },
-  { id: "settings", label: "Settings" },
+  { id: "overview", label: "Overview", icon: LayoutDashboard },
+  { id: "subjects", label: "My Subjects", icon: BookOpen },
+  { id: "planner", label: "Study Planner", icon: CalendarRange },
+  { id: "calendar", label: "Calendar", icon: CalendarDays },
+  { id: "analytics", label: "Analytics", icon: ChartColumn },
+  { id: "coach", label: "AI Coach", icon: MessagesSquare },
+  { id: "settings", label: "Settings", icon: Settings2 },
 ] as const;
 export default function AppShell({
   children,
   activePage,
+  pageDetail,
   onNavigate,
   onSelectSubject,
   onLogout,
@@ -27,6 +42,7 @@ export default function AppShell({
 }: {
   children: ReactNode;
   activePage: PageId;
+  pageDetail: string | null;
   onNavigate: (p: PageId) => void;
   onSelectSubject: (id: string) => void;
   onLogout: () => void;
@@ -37,7 +53,13 @@ export default function AppShell({
 }) {
   const [mobile, setMobile] = useState(false),
     [reminders, setReminders] = useState(false);
+  const reduced = useMotionPreference();
   const search = useRef<HTMLInputElement>(null);
+  const content = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    content.current?.focus({ preventScroll: true });
+    window.scrollTo({ top: 0, behavior: "instant" });
+  }, [activePage, pageDetail]);
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
@@ -58,9 +80,20 @@ export default function AppShell({
     setMobile(false);
   };
   const name = user?.displayName || "Local learner";
+  const today = todayKey();
+  const nextExam = actions.state.subjects
+    .filter((subject) => subject.examDate >= today)
+    .sort((a, b) => a.examDate.localeCompare(b.examDate))[0];
   const nav = (
     <>
       <button className="brand-lockup" onClick={() => go("overview")}>
+        <img
+          className="workspace-brandmark"
+          src="/favicon.svg"
+          alt=""
+          width="35"
+          height="35"
+        />
         <span>
           <strong>Syllabus AI</strong>
           <small>Study workspace</small>
@@ -68,7 +101,7 @@ export default function AppShell({
       </button>
       <span className="sidebar-section-label">Workspace</span>
       <nav aria-label="Main navigation">
-        {pages.map(({ id, label }) => (
+        {pages.map(({ id, label, icon: Icon }) => (
           <button
             key={id}
             className={`sidebar-link ${activePage === id || (id === "subjects" && activePage === "subject") ? "is-active" : ""}`}
@@ -80,23 +113,47 @@ export default function AppShell({
             }
             onClick={() => go(id)}
           >
+            <Icon size={17} strokeWidth={1.7} aria-hidden="true" />
             <span>{label}</span>
           </button>
         ))}
       </nav>
       <div className="sidebar-spacer" />
+      {nextExam && (
+        <button
+          className="sidebar-exam"
+          onClick={() => {
+            onSelectSubject(nextExam.id);
+            setMobile(false);
+          }}
+        >
+          <span>Next exam</span>
+          <time dateTime={nextExam.examDate}>
+            {new Date(`${nextExam.examDate}T12:00:00`).toLocaleDateString(
+              undefined,
+              { month: "short", day: "numeric" },
+            )}
+          </time>
+          <strong>{nextExam.name}</strong>
+        </button>
+      )}
       <div className="sidebar-footer">
-        <div>
-          <strong>{name}</strong>
-          <small>
-            {actions.isCloud
-              ? actions.syncStatus === "saving"
-                ? "Saving changes…"
-                : actions.dirty
-                  ? "Unsent changes"
-                  : "Cloud workspace"
-              : "Saved in this browser"}
-          </small>
+        <div className="sidebar-profile">
+          <span className="avatar" aria-hidden="true">
+            {name.slice(0, 1).toUpperCase()}
+          </span>
+          <div>
+            <strong>{name}</strong>
+            <small>
+              {actions.isCloud
+                ? actions.syncStatus === "saving"
+                  ? "Saving changes…"
+                  : actions.dirty
+                    ? "Unsent changes"
+                    : "Cloud workspace"
+                : "Saved in this browser"}
+            </small>
+          </div>
         </div>
         <button
           className="utility-button"
@@ -130,7 +187,14 @@ export default function AppShell({
     : [];
   return (
     <div className="app-frame">
-      <a className="skip-link" href="#workspace-content">
+      <a
+        className="skip-link"
+        href="#workspace-content"
+        onClick={(event) => {
+          event.preventDefault();
+          content.current?.focus();
+        }}
+      >
         Skip to content
       </a>
       <aside className="app-sidebar">{nav}</aside>
@@ -158,7 +222,9 @@ export default function AppShell({
               className="utility-button mobile-menu-button"
               onClick={() => setMobile(true)}
               aria-label="Open navigation"
+              aria-expanded={mobile}
             >
+              <Menu size={17} aria-hidden="true" />
               Menu
             </button>
             <span className="breadcrumb">
@@ -171,10 +237,11 @@ export default function AppShell({
           <div className="topbar-actions">
             <div className="search-container">
               <label className="topbar-search">
+                <Search size={17} strokeWidth={1.75} aria-hidden="true" />
                 <input
                   ref={search}
                   aria-label="Search subjects and topics"
-                  placeholder="Search your workspace"
+                  placeholder="Search topics"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                 />
@@ -215,10 +282,12 @@ export default function AppShell({
               )}
             </div>
             <button
-              className="utility-button"
+              className="utility-button topbar-reminders"
               aria-label="Open reminders"
+              aria-expanded={reminders}
               onClick={() => setReminders(true)}
             >
+              <Bell size={17} strokeWidth={1.75} aria-hidden="true" />
               Reminders
             </button>
             <span className="workspace-mode">
@@ -246,10 +315,24 @@ export default function AppShell({
             </button>
           </div>
         )}
-        <div id="workspace-content" className="app-content" tabIndex={-1}>
-          <div key={activePage} className="workspace-page-transition">
+        <div
+          id="workspace-content"
+          ref={content}
+          className="app-content"
+          tabIndex={-1}
+        >
+          <motion.div
+            key={`${activePage}/${pageDetail ?? ""}`}
+            className="workspace-page-transition"
+            initial={reduced ? false : { opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{
+              duration: reduced ? 0 : 0.28,
+              ease: [0.22, 1, 0.36, 1],
+            }}
+          >
             {children}
-          </div>
+          </motion.div>
         </div>
       </main>
       <Dialog.Root open={reminders} onOpenChange={setReminders}>

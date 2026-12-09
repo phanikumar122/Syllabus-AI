@@ -1,15 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { useMotionPreference } from "../hooks/useMotionPreference";
-import { weavePoint, WEAVE_PALETTE } from "../visuals/weaveGeometry";
+import { WEAVE_PALETTE } from "../visuals/weaveGeometry";
 import type { createWeaveScene } from "../visuals/weaveScene";
-
-const fallbackPaths = Array.from({ length: 5 }, (_, strand) => {
-  const points = Array.from({ length: 81 }, (_, step) => {
-    const [x, y, z] = weavePoint(step / 80, 0, strand, 0);
-    return `${200 + (x + z * 0.35 - y * 0.18) * 70},${210 - y * 82}`;
-  });
-  return `M${points.join(" L")}`;
-});
+import weavePoster from "../assets/syllabus-weave.webp";
 
 export default function SyllabusWeave() {
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -86,28 +79,29 @@ export default function SyllabusWeave() {
       data-motion={reduced ? "reduced" : paused ? "paused" : "playing"}
     >
       <div className="weave-stage">
-        <svg
+        <img
           className="weave-fallback"
-          viewBox="0 0 400 420"
-          aria-hidden="true"
-        >
-          {fallbackPaths.map((path, index) => (
-            <path
-              key={path}
-              d={path}
-              fill="none"
-              stroke={`#${WEAVE_PALETTE[index].toString(16).padStart(6, "0")}`}
-              strokeWidth="12"
-            />
-          ))}
-        </svg>
+          src={weavePoster}
+          width="801"
+          height="801"
+          alt=""
+        />
         <canvas ref={canvas} aria-hidden="true" className="weave-canvas" />
-        <span className="weave-label">THE SYLLABUS WEAVE</span>
+        <span className="weave-title">Syllabus weave</span>
       </div>
       <figcaption>
-        <div>
-          <strong>Separate subjects. One rhythm.</strong>
-          <p>A living study sculpture.</p>
+        <div className="weave-legend">
+          <span className="weave-swatches" aria-hidden="true">
+            {WEAVE_PALETTE.map((color) => (
+              <i
+                key={color}
+                style={{
+                  backgroundColor: `#${color.toString(16).padStart(6, "0")}`,
+                }}
+              />
+            ))}
+          </span>
+          Five subject strands
         </div>
         {status === "ready" && !reduced ? (
           <button

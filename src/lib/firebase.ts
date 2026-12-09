@@ -2,6 +2,7 @@ import { getApp, getApps, initializeApp } from "firebase/app";
 import {
   getAuth,
   GoogleAuthProvider,
+  GithubAuthProvider,
   onAuthStateChanged,
   signInWithPopup,
   signOut,
@@ -59,11 +60,21 @@ export function observeAuth(callback: (user: User | null) => void) {
 }
 
 export async function signInWithGoogle() {
+  return signInWithProvider(googleProvider);
+}
+
+export async function signInWithGithub() {
+  return signInWithProvider(new GithubAuthProvider());
+}
+
+async function signInWithProvider(
+  provider: GoogleAuthProvider | GithubAuthProvider,
+) {
   if (!isFirebaseConfigured)
     throw new Error(
       "Firebase is not configured. Add the VITE_FIREBASE_* values to .env.",
     );
-  const result = await signInWithPopup(auth, googleProvider);
+  const result = await signInWithPopup(auth, provider);
   const { doc, setDoc, serverTimestamp } = await import("firebase/firestore");
   await setDoc(
     doc(await getDatabase(), "users", result.user.uid),

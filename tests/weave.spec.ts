@@ -90,16 +90,8 @@ test("custom WebGL sculpture animates, pauses, resizes and disposes on navigatio
 test("sculpture stops scheduling animation frames outside the viewport", async ({
   page,
 }) => {
-  await page.addInitScript(() => {
-    const original = window.requestAnimationFrame;
-    let frames = 0;
-    window.requestAnimationFrame = (callback) =>
-      original.call(window, (time) => {
-        if (document.documentElement)
-          document.documentElement.dataset.animationFrames = String(++frames);
-        callback(time);
-      });
-  });
+  // Count actual sculpture draws, not unrelated scroll-reveal animation frames.
+  await trackGpuDraws(page);
   await page.goto("/");
   await expect(page.locator(".syllabus-weave")).toHaveAttribute(
     "data-status",
@@ -107,21 +99,21 @@ test("sculpture stops scheduling animation frames outside the viewport", async (
   );
   await page.waitForTimeout(400);
   expect(
-    Number(await page.locator("html").getAttribute("data-animation-frames")),
+    Number(await page.locator("html").getAttribute("data-gpu-draws")),
   ).toBeGreaterThan(0);
   await page.locator(".saas-footer").scrollIntoViewIfNeeded();
   await page.waitForTimeout(600);
   const before = await page
     .locator("html")
-    .getAttribute("data-animation-frames");
+    .getAttribute("data-gpu-draws");
   await page.waitForTimeout(350);
-  expect(await page.locator("html").getAttribute("data-animation-frames")).toBe(
+  expect(await page.locator("html").getAttribute("data-gpu-draws")).toBe(
     before,
   );
   await page.locator(".syllabus-weave").scrollIntoViewIfNeeded();
   await page.waitForTimeout(350);
   expect(
-    Number(await page.locator("html").getAttribute("data-animation-frames")),
+    Number(await page.locator("html").getAttribute("data-gpu-draws")),
   ).toBeGreaterThan(Number(before));
 });
 

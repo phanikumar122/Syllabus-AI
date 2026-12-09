@@ -122,7 +122,7 @@ export default function AccountServices({
         </p>
         {onSignIn && (
           <button className="button button-primary" onClick={onSignIn}>
-            Sign in with Google
+            Sign in to sync
           </button>
         )}
         <p className="muted-copy">

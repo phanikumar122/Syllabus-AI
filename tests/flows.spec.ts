@@ -43,6 +43,8 @@ test("manual onboarding keeps topics separate and saves the actual preview", asy
   const preview = await page.locator(".preview-sessions").innerText();
   expect(preview).toContain("Motion");
   expect(preview).toContain("Atoms");
+  // Available time can split a topic into multiple blocks; preserve the real preview.
+  const previewCount = await page.locator(".preview-sessions > div").count();
   await page.getByRole("button", { name: "Enter my workspace" }).click();
   const state: DemoState = await page.evaluate(() =>
     JSON.parse(localStorage.getItem("syllabus-ai-workspace-v3")!),
@@ -57,7 +59,8 @@ test("manual onboarding keeps topics separate and saves the actual preview", asy
       .flatMap((s) => s.topics)
       .every((t) => t.status === "Not started"),
   ).toBeTruthy();
-  expect(state.sessions.length).toBe(3);
+  expect(state.sessions.length).toBe(previewCount);
+  expect(state.sessions.reduce((total, session) => total + session.duration, 0)).toBe(135);
 });
 test("overlapping session displays a useful error and stays unsaved", async ({
   page,

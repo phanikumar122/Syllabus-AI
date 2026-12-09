@@ -1,0 +1,276 @@
+{
+  "version": 1,
+  "project": {
+    "name": "Syllabus AI",
+    "productType": "Study planning SaaS workspace",
+    "stack": [
+      "react",
+      "shadcn",
+      "tailwind-v4",
+      "vite"
+    ]
+  },
+  "sources": {
+    "tokens": [
+      "src/index.css"
+    ],
+    "components": [
+      "components/ui"
+    ],
+    "assets": [
+      "public/favicon.svg",
+      "src/assets/study-notebook.webp"
+    ],
+    "instructions": []
+  },
+  "design": {
+    "colorMode": "light",
+    "colors": {
+      "--bg": {
+        "value": "#eeece3",
+        "source": "src/index.css"
+      },
+      "--surface": {
+        "value": "rgb(253 252 245 / 72%)",
+        "source": "src/index.css"
+      },
+      "--surface-strong": {
+        "value": "#faf8f0",
+        "source": "src/index.css"
+      },
+      "--surface-muted": {
+        "value": "#e1e7de",
+        "source": "src/index.css"
+      },
+      "--surface-tint": {
+        "value": "rgb(255 254 249 / 54%)",
+        "source": "src/index.css"
+      },
+      "--text": {
+        "value": "#202f29",
+        "source": "src/index.css"
+      },
+      "--text-soft": {
+        "value": "#34483e",
+        "source": "src/index.css"
+      },
+      "--text-muted": {
+        "value": "#4d5e55",
+        "source": "src/index.css"
+      },
+      "--text-faint": {
+        "value": "#5a6860",
+        "source": "src/index.css"
+      },
+      "--border": {
+        "value": "#263d3026",
+        "source": "src/index.css"
+      },
+      "--border-strong": {
+        "value": "#8a9b91",
+        "source": "src/index.css"
+      },
+      "--field-bg": {
+        "value": "#fdfbf3",
+        "source": "src/index.css"
+      },
+      "--accent": {
+        "value": "#204d44",
+        "source": "src/index.css"
+      },
+      "--accent-soft": {
+        "value": "#316557",
+        "source": "src/index.css"
+      },
+      "--accent-wash": {
+        "value": "#dbe8de",
+        "source": "src/index.css"
+      },
+      "--accent-warm": {
+        "value": "#984d37",
+        "source": "src/index.css"
+      },
+      "--primary-hover": {
+        "value": "#163b33",
+        "source": "src/index.css"
+      },
+      "--primary-text": {
+        "value": "#fbf7ed",
+        "source": "src/index.css"
+      },
+      "--success": {
+        "value": "#24634f",
+        "source": "src/index.css"
+      },
+      "--warning": {
+        "value": "#815421",
+        "source": "src/index.css"
+      },
+      "--danger": {
+        "value": "#a03b3b",
+        "source": "src/index.css"
+      },
+      "--glass-edge": {
+        "value": "rgb(255 255 250 / 86%)",
+        "source": "src/index.css"
+      }
+    },
+    "typography": {
+      "--font-body": {
+        "value": "\"Geist Variable\", ui-sans-serif, system-ui, sans-serif",
+        "source": "src/index.css"
+      },
+      "--font-display": {
+        "value": "\"Geist Variable\", ui-sans-serif, system-ui, sans-serif",
+        "source": "src/index.css"
+      },
+      "--font-editorial": {
+        "value": "\"Instrument Serif\", Georgia, serif",
+        "source": "src/index.css"
+      },
+      "--font-mono": {
+        "value": "ui-monospace, \"Cascadia Mono\", Consolas, monospace",
+        "source": "src/index.css"
+      }
+    },
+    "spacing": {},
+    "radius": {
+      "--radius-sm": {
+        "value": "10px",
+        "source": "src/index.css"
+      },
+      "--radius-md": {
+        "value": "14px",
+        "source": "src/index.css"
+      },
+      "--radius-lg": {
+        "value": "21px",
+        "source": "src/index.css"
+      },
+      "--radius-xl": {
+        "value": "27px",
+        "source": "src/index.css"
+      }
+    },
+    "shadows": {
+      "--glass-shadow": {
+        "value": "0 1px 2px #2d483318, 0 13px 30px -22px #253e3b5e, inset 0 0 0 1px #fff4",
+        "source": "src/index.css"
+      },
+      "--shadow-sm": {
+        "value": "0 1px 3px #253e3b14, 0 6px 12px -9px #253e3b55",
+        "source": "src/index.css"
+      },
+      "--shadow-md": {
+        "value": "0 3px 8px #253e3b15, 0 19px 38px -25px #253e3b68",
+        "source": "src/index.css"
+      },
+      "--shadow-lg": {
+        "value": "0 7px 23px #233d3719, 0 30px 76px -26px #233d3777",
+        "source": "src/index.css"
+      }
+    },
+    "motion": {
+      "landing": "Framer Motion staggered entrance",
+      "navigation": "280ms workspace transition",
+      "dialogs": "CSS transitions on Base UI dialogs",
+      "preview": "250ms subject and view transition",
+      "reducedMotion": "Live media-query preference"
+    },
+    "density": "Text-led navigation, readable content, compact data rows",
+    "style": "Ivory and ink-teal frosted glass with editorial typography"
+  },
+  "components": {
+    "installed": [
+      "avatar",
+      "button",
+      "calendar",
+      "card",
+      "dialog",
+      "dropdown-menu",
+      "input",
+      "label",
+      "popover",
+      "progress",
+      "scroll-area",
+      "sheet",
+      "tabs",
+      "textarea"
+    ],
+    "preferredPrimitives": [],
+    "patterns": []
+  },
+  "constraints": {
+    "must": [
+      "Text-labelled controls",
+      "Real study data and preserved subject colors",
+      "Keyboard access and reduced-motion support"
+    ],
+    "avoid": [
+      "Unverified study or service claims",
+      "Motion-dependent actions",
+      "Decorative chromatic gradients"
+    ]
+  },
+  "evidence": [
+    {
+      "fact": "components.installed",
+      "source": "components/ui"
+    },
+    {
+      "fact": "design.colorMode:dark",
+      "source": "src/index.css"
+    },
+    {
+      "fact": "design.tokens",
+      "source": "src/index.css"
+    },
+    {
+      "fact": "project.stack:react",
+      "source": "package.json"
+    },
+    {
+      "fact": "project.stack:shadcn",
+      "source": "components.json"
+    },
+    {
+      "fact": "project.stack:tailwind-v4",
+      "source": "package.json"
+    },
+    {
+      "fact": "project.stack:vite",
+      "source": "package.json"
+    }
+  ],
+  "generatedAt": "2026-11-15T17:06:24.144Z",
+  "decisions": [
+    {
+      "date": "2026-12-09",
+      "decision": "Redesigned the frontend around ivory, ink teal, warm paper photography, and frosted surfaces. The landing hero uses the interactive sample planner in place of the ribbon scene. Shared theme tokens cover the workspace, setup, and dialogs."
+    },
+    {
+      "date": "2026-12-08",
+      "decision": "Finished the requested premium shading and motion using layered opaque surfaces, soft shadows, local Geist and Instrument Serif, and a textured version of the original ribbon sculpture. The sample week, course progress, next exam and compact calendar use the existing planner workflows."
+    },
+    {
+      "date": "2026-11-15",
+      "decision": "User requested exact pitch-black #0f1108 and spring-green #27fb6b throughout a premium neobrutalist UI. This supersedes prior glassmorphism and navy/lavender styling. Use solid olive-black surfaces, off-white text, 2px borders, square corners, hard shadows, green selected states and physical button feedback. Coordinate the custom weave, SVG fallback, browser chrome and fresh subject colors. Preserve study records and stored custom subject colors. Grounded in 21st ekmas Neobrutalism Button and neo Bento Dashboard references; reuse existing product components."
+    },
+    {
+      "date": "2026-11-15",
+      "decision": "User requested sitewide glassmorphism and a new premium SaaS palette. Use midnight navy, pearl text, soft lavender actions with dark foreground and jade accents. Apply a shared glass hierarchy to every active product area and public content panel, denser overlays and inset controls without nested blur. Preserve study data and custom subject colors. Grounded in 21st Adjustable Glass Dashboard references."
+    },
+    {
+      "date": "2026-11-15",
+      "decision": "User requested glassmorphism and a unique Three.js animation. Use dark glass tokens and authored open pleated syllabus ribbons with edge pulses, subtle deformation and pointer response. Lazy-load the scene; support pause/resume, live reduced motion, SVG fallback, viewport/visibility suspension and GPU disposal. Grounded in 21st glass hero references; preserve text controls and all study workflows."
+    },
+    {
+      "date": "2026-11-15",
+      "decision": "Dark premium dashboard with charcoal surfaces, violet accents, compact sidebar, real data, responsive layouts, and accessible Base UI dialogs."
+    },
+    {
+      "date": "2026-11-15",
+      "decision": "User requested a more professional dark-only SaaS frontend, no icons, and purposeful animation. Use graphite surfaces, muted blue actions, text-led navigation, separated metrics, and an interactive sample workspace. Reuse existing Base UI dialogs and project controls; grounded in 21st dashboard search."
+    }
+  ]
+}

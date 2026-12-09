@@ -17,7 +17,7 @@ const blank = (): Subject => ({
   name: "",
   examDate: addDateDays(todayKey(), 30),
   difficulty: "Medium",
-  color: "#27fb6b",
+  color: "#2d695a",
   topics: [],
 });
 export default function Onboarding({
@@ -37,7 +37,12 @@ export default function Onboarding({
     [busy, setBusy] = useState<string | null>(null),
     [preview, setPreview] = useState<ReturnType<typeof buildPlan> | null>(null);
   const abort = useRef<AbortController | null>(null);
+  const heading = useRef<HTMLHeadingElement>(null);
   useEffect(() => () => abort.current?.abort(), []);
+  useEffect(() => {
+    heading.current?.focus({ preventScroll: true });
+    window.scrollTo({ top: 0, behavior: "instant" });
+  }, [step]);
   const patch = (id: string, value: Partial<Subject>) =>
     setSubjects((current) =>
       current.map((s) => (s.id === id ? { ...s, ...value } : s)),
@@ -130,6 +135,13 @@ export default function Onboarding({
     <div className="onboarding-shell">
       <header className="onboarding-topbar">
         <span className="brand-lockup">
+          <img
+            className="workspace-brandmark"
+            src="/favicon.svg"
+            alt=""
+            width="35"
+            height="35"
+          />
           <strong>Syllabus AI</strong>
         </span>
         <button
@@ -143,23 +155,25 @@ export default function Onboarding({
         </button>
       </header>
       <main className="onboarding-main">
-        <div className="onboarding-progress-meta">
-          <span>Build your study system</span>
-          <strong>Step {step + 1} of 3</strong>
-        </div>
-        <div className="progress-track">
-          <i style={{ width: `${((step + 1) / 3) * 100}%` }} />
-        </div>
-        <section className="onboarding-card">
-          <span className="section-kicker">
-            {["YOUR GOAL", "YOUR SYLLABUS", "YOUR PLAN"][step]}
-          </span>
-          <h1>
+        <ol className="setup-steps" aria-label="Workspace setup">
+          {["Subjects", "Topics", "Preview"].map((label, index) => (
+            <li
+              key={label}
+              aria-current={index === step ? "step" : undefined}
+              className={index < step ? "is-complete" : undefined}
+            >
+              <span aria-hidden="true">{index + 1}</span>
+              {label}
+            </li>
+          ))}
+        </ol>
+        <section key={step} className="onboarding-card">
+          <h1 ref={heading} tabIndex={-1}>
             {
               [
-                "Make your time count.",
-                "Give each subject its own syllabus.",
-                "A plan grounded in your availability.",
+                "Set up your study week.",
+                "Add your syllabus topics.",
+                "Review your study plan.",
               ][step]
             }
           </h1>
@@ -367,7 +381,7 @@ export default function Onboarding({
           )}
           {step === 2 && preview && (
             <>
-              <div className="metrics-grid">
+              <div className="metrics-grid metrics-three">
                 <article className="metric-card">
                   <span>Subjects</span>
                   <strong>{subjects.length}</strong>

@@ -1,170 +1,183 @@
-import { useState } from "react";
-import { motion, useReducedMotion } from "framer-motion";
-import SyllabusWeave from "./SyllabusWeave";
+import { useEffect, useRef, useState } from "react";
+import { Tabs } from "@base-ui/react/tabs";
+import { motion, type Variants } from "framer-motion";
+import {
+  ArrowDown,
+  ArrowRight,
+  BookOpen,
+  CalendarDays,
+  CircleCheck,
+  Menu,
+  Plus,
+} from "lucide-react";
+import studyNotebook from "../assets/study-notebook.webp";
+import { useMotionPreference } from "../hooks/useMotionPreference";
+import WorkspacePreview from "./WorkspacePreview";
 import "../styles/marketing.css";
 
-const samples = [
+const steps = [
   {
-    name: "Operating Systems",
-    exam: "24 Nov",
-    topics: ["CPU scheduling", "Memory management", "Process synchronisation"],
-    progress: [100, 60, 0],
-    durations: [45, 50, 40],
+    id: "syllabus",
+    icon: BookOpen,
+    title: "Add your syllabus",
+    heading: "Turn a syllabus into topics",
+    copy: "Add topics by hand or import a syllabus. Set an estimate for each topic before building your week.",
+    example: {
+      title: "Operating Systems",
+      rows: [
+        ["CPU scheduling", "45 min"],
+        ["Memory management", "50 min"],
+        ["Process synchronisation", "40 min"],
+      ],
+    },
   },
   {
-    name: "Mathematics",
-    exam: "28 Nov",
-    topics: ["Differentiation", "Integration", "Differential equations"],
-    progress: [100, 40, 0],
-    durations: [40, 55, 45],
+    id: "schedule",
+    icon: CalendarDays,
+    title: "Set your study hours",
+    heading: "Give each session a time",
+    copy: "Choose your exam dates and available hours. Move study sessions around as your week changes.",
+    example: {
+      title: "Study sessions",
+      rows: [
+        ["Monday · 18:30", "45 min"],
+        ["Wednesday · 19:00", "50 min"],
+        ["Friday · 18:30", "40 min"],
+      ],
+    },
   },
   {
-    name: "Databases",
-    exam: "30 Nov",
-    topics: ["Normalisation", "SQL queries", "Transactions"],
-    progress: [100, 75, 0],
-    durations: [35, 45, 50],
+    id: "progress",
+    icon: CircleCheck,
+    title: "Track your progress",
+    heading: "See what still needs work",
+    copy: "Log your sessions and mark topics complete to see what still needs attention before an exam.",
+    example: {
+      title: "Topic progress",
+      rows: [
+        ["CPU scheduling", "Complete"],
+        ["Memory management", "In progress"],
+        ["Process synchronisation", "Not started"],
+      ],
+    },
   },
 ];
 
-function WorkspacePreview({ onExplore }: { onExplore: () => void }) {
-  const [subject, setSubject] = useState(0),
-    [view, setView] = useState("Weekly plan");
-  const reduced = useReducedMotion();
-  const course = samples[subject];
+const heroCopy: Variants = {
+  hidden: {},
+  visible: { transition: { staggerChildren: 0.075 } },
+};
+
+const entrance: Variants = {
+  hidden: { opacity: 0, y: 14 },
+  visible: {
+    opacity: 1,
+    y: 0,
+    transition: { duration: 0.55, ease: [0.22, 1, 0.36, 1] },
+  },
+};
+
+const questions = [
+  [
+    "Can I plan without an account?",
+    "Yes. You can plan and save your work in this browser. When cloud services are available, sign in with Google or GitHub to use a private cloud workspace.",
+  ],
+  [
+    "Can I change a generated plan?",
+    "Yes. Edit subjects, topics, priorities, and study sessions. The planner also shows the work that won’t fit before an exam.",
+  ],
+  [
+    "How do AI and reminders work?",
+    "AI extraction and coaching use Gemini when the service is available. To receive email or push reminders, connect a cloud account and opt in under Settings. Delivery also depends on the configured provider.",
+  ],
+  [
+    "Are subscriptions required?",
+    "Manual planning is available for free. When billing is enabled, you can see subscription pricing and paid features in Settings.",
+  ],
+];
+
+function Wordmark() {
   return (
-    <section className="saas-preview" aria-label="Interactive sample workspace">
-      <header className="preview-header">
-        <span>Syllabus AI / Sample workspace</span>
-        <span>Illustrative data</span>
-      </header>
-      <div className="preview-body">
-        <aside className="preview-library">
-          <p>Subjects</p>
-          {samples.map((item, index) => (
-            <button
-              key={item.name}
-              aria-label={`Preview ${item.name}`}
-              aria-pressed={subject === index}
-              onClick={() => setSubject(index)}
-            >
-              <strong>{item.name}</strong>
-              <small>Exam {item.exam}</small>
-            </button>
-          ))}
-          <button className="preview-open" onClick={onExplore}>
-            Open full workspace
-          </button>
-        </aside>
-        <div className="preview-workspace">
-          <div className="preview-heading">
-            <div>
-              <p>Your preparation, in order</p>
-              <h2>{course.name}</h2>
-            </div>
-            <span>3 topics</span>
-          </div>
-          <div className="preview-switch" aria-label="Preview view">
-            {["Weekly plan", "Topic progress"].map((label) => (
-              <button
-                key={label}
-                aria-pressed={view === label}
-                onClick={() => setView(label)}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
-          <motion.div
-            key={`${subject}-${view}`}
-            initial={reduced ? false : { opacity: 0, y: 6 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: reduced ? 0 : 0.18 }}
-            className="preview-detail"
-          >
-            {view === "Weekly plan" ? (
-              <div className="preview-plan-list">
-                {course.topics.map((topic, index) => (
-                  <div className="preview-plan-row" key={topic}>
-                    <span className="preview-day">
-                      {["Mon", "Tue", "Wed"][index]}
-                      <small>{["18:30", "19:00", "18:30"][index]}</small>
-                    </span>
-                    <div>
-                      <strong>{topic}</strong>
-                      <small>
-                        {index === 0
-                          ? "Review and practice"
-                          : "Focused study block"}
-                      </small>
-                    </div>
-                    <span>{course.durations[index]} min</span>
-                  </div>
-                ))}
-              </div>
-            ) : (
-              <div className="preview-topic-list">
-                {course.topics.map((topic, index) => (
-                  <div className="preview-topic-row" key={topic}>
-                    <div>
-                      <strong>{topic}</strong>
-                      <span>
-                        {course.progress[index] === 100
-                          ? "Complete"
-                          : course.progress[index]
-                            ? "In progress"
-                            : "Not started"}
-                      </span>
-                    </div>
-                    <div className="preview-progress-track">
-                      <span
-                        style={{
-                          transform: `scaleX(${course.progress[index] / 100})`,
-                        }}
-                      />
-                    </div>
-                    <small>{course.progress[index]}%</small>
-                  </div>
-                ))}
-              </div>
-            )}
-          </motion.div>
-          <footer className="preview-summary">
-            <span>Built around your available time</span>
-            <strong>
-              {course.durations.reduce((sum, minutes) => sum + minutes, 0)} min
-              planned
-            </strong>
-          </footer>
-        </div>
-      </div>
-    </section>
+    <a className="saas-wordmark" href="#top">
+      <img src="/favicon.svg" width="32" height="32" alt="" />
+      Syllabus AI
+    </a>
   );
 }
 
 export default function LandingPage({
   onStart,
+  onSignIn,
   onExplore,
   startBusy = false,
 }: {
   onStart: () => void;
+  onSignIn: () => void;
   onExplore: () => void;
   startBusy?: boolean;
 }) {
-  const reduced = useReducedMotion();
   const [menu, setMenu] = useState(false);
+  const reduced = useMotionPreference();
+  const header = useRef<HTMLElement>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    if (!menu) return;
+    const dismiss = (event: Event) => {
+      if (
+        event.target instanceof Node &&
+        !header.current?.contains(event.target)
+      )
+        setMenu(false);
+    };
+    const escape = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setMenu(false);
+        trigger.current?.focus();
+      }
+    };
+    const desktop = window.matchMedia("(min-width: 741px)");
+    const onResize = () => setMenu(false);
+    desktop.addEventListener("change", onResize);
+    document.addEventListener("keydown", escape);
+    document.addEventListener("pointerdown", dismiss);
+    document.addEventListener("focusin", dismiss);
+    return () => {
+      desktop.removeEventListener("change", onResize);
+      document.removeEventListener("keydown", escape);
+      document.removeEventListener("pointerdown", dismiss);
+      document.removeEventListener("focusin", dismiss);
+    };
+  }, [menu]);
+
   return (
     <div className="saas-site" id="top">
-      <header className="saas-header">
-        <a className="saas-wordmark" href="#top">
-          Syllabus AI
-        </a>
+      <a className="skip-link" href="#landing-content">
+        Skip to content
+      </a>
+      <header className="saas-header" ref={header}>
+        <Wordmark />
+        <button
+          className="saas-menu button button-quiet"
+          ref={trigger}
+          aria-expanded={menu}
+          aria-controls="website-navigation"
+          onClick={() => setMenu(!menu)}
+        >
+          <Menu size={17} aria-hidden="true" />
+          Menu
+        </button>
         <nav
+          id="website-navigation"
           aria-label="Website navigation"
-          className={menu ? "saas-nav is-open" : "saas-nav"}
+          className={
+            menu
+              ? "saas-nav is-open motion-safe:animate-in motion-safe:fade-in motion-safe:duration-200"
+              : "saas-nav"
+          }
         >
           <a href="#product" onClick={() => setMenu(false)}>
-            Workspace
+            Sample week
           </a>
           <a href="#workflow" onClick={() => setMenu(false)}>
             How it works
@@ -173,100 +186,156 @@ export default function LandingPage({
             Questions
           </a>
         </nav>
-        <div className="saas-header-actions">
-          <button
-            className="saas-menu button button-quiet"
-            aria-expanded={menu}
-            onClick={() => setMenu(!menu)}
-          >
-            Menu
-          </button>
-          <button
-            className="button button-secondary"
-            onClick={onStart}
-            disabled={startBusy}
-          >
-            {startBusy ? "Connecting…" : "Start planning"}
-          </button>
-        </div>
-      </header>
-      <main>
-        <motion.section
-          className="saas-hero"
-          initial={reduced ? false : { opacity: 0, y: 10 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: reduced ? 0 : 0.45 }}
+        <button
+          className="button button-secondary saas-sign-in"
+          disabled={startBusy}
+          onClick={() => {
+            setMenu(false);
+            onSignIn();
+          }}
         >
-          <div className="saas-hero-copy">
-            <p className="saas-intro">
-              A study workspace built for follow-through
-            </p>
-            <h1>
-              A clear plan.
-              <br />A focused week.
-            </h1>
-            <p>
-              Turn your syllabus into manageable topics, a realistic schedule,
-              and progress you can see. Keep every subject in one place.
-            </p>
-            <div className="saas-hero-actions">
+          {startBusy ? "Connecting…" : "Sign in"}
+          <ArrowRight size={16} aria-hidden="true" />
+        </button>
+      </header>
+      <main id="landing-content" tabIndex={-1}>
+        <section className="saas-hero" aria-labelledby="intro-title">
+          <motion.div
+            className="saas-hero-copy"
+            variants={heroCopy}
+            initial={reduced ? false : "hidden"}
+            animate="visible"
+          >
+            <motion.h1 id="intro-title" variants={entrance}>
+              Your syllabus.
+              <br />
+              <em>On schedule.</em>
+            </motion.h1>
+            <motion.p className="saas-intro-copy" variants={entrance}>
+              Build a study week around your exam dates and the hours you actually have.
+              Open your plan and see what to work on next.
+            </motion.p>
+            <motion.div className="saas-hero-actions" variants={entrance}>
               <button
                 className="button button-primary button-large"
                 onClick={onStart}
                 disabled={startBusy}
               >
                 {startBusy ? "Connecting…" : "Start planning free"}
+                <ArrowRight size={17} aria-hidden="true" />
               </button>
-              <button
-                className="button button-secondary button-large"
-                onClick={onExplore}
-              >
-                Explore the dashboard
-              </button>
+              <a className="saas-explore saas-try-sample" href="#product">
+                Try the sample <ArrowDown size={16} aria-hidden="true" />
+              </a>
+            </motion.div>
+            <motion.p className="saas-hero-note" variants={entrance}>
+              Free to plan in your browser.
+            </motion.p>
+          </motion.div>
+          <motion.div
+            id="product"
+            className="saas-hero-visual"
+            tabIndex={-1}
+            variants={entrance}
+            initial={reduced ? false : "hidden"}
+            animate="visible"
+          >
+            <div className="saas-hero-art" aria-hidden="true">
+              <img
+                className="saas-hero-image"
+                src={studyNotebook}
+                alt=""
+                width="1160"
+                height="1120"
+                fetchPriority="high"
+              />
             </div>
-            <span className="saas-hero-note">
-              Start locally. Connect your account when you’re ready.
-            </span>
-          </div>
-          <SyllabusWeave />
-        </motion.section>
-        <div id="product" className="saas-product-section">
-          <WorkspacePreview onExplore={onExplore} />
-        </div>
-        <section className="saas-workflow" id="workflow">
+            <WorkspacePreview onExplore={onExplore} />
+          </motion.div>
+        </section>
+
+        <section
+          id="workflow"
+          className="saas-workflow"
+          tabIndex={-1}
+          aria-labelledby="workflow-title"
+        >
           <div className="saas-section-heading">
-            <h2>From a syllabus to a plan you can follow.</h2>
-            <p>Structure the work once. Adjust it as your week changes.</p>
+            <h2 id="workflow-title">From syllabus to study plan</h2>
           </div>
-          <div className="saas-feature-grid">
-            {[
-              [
-                "Bring your subjects together",
-                "Add topics yourself, or use configured AI to extract them from your syllabus. Review every estimate before planning.",
-              ],
-              [
-                "Make room for the work",
-                "Set study hours and exam dates. Generate a plan, then edit sessions when your availability changes.",
-              ],
-              [
-                "See what you’ve completed",
-                "Record study sessions and track actual topic progress. Keep unfinished work visible without inventing results.",
-              ],
-            ].map(([title, description], index) => (
-              <article key={title}>
-                <span>Step {index + 1}</span>
-                <h3>{title}</h3>
-                <p>{description}</p>
-              </article>
+          <Tabs.Root
+            className="saas-walkthrough"
+            defaultValue="syllabus"
+            orientation="vertical"
+          >
+            <Tabs.List className="saas-step-list" aria-label="Study planning steps">
+              {steps.map(({ id, icon: Icon, title }) => (
+                <Tabs.Tab key={id} value={id} className="saas-step-tab">
+                  <span className="workflow-icon">
+                    <Icon size={19} strokeWidth={1.7} aria-hidden="true" />
+                  </span>
+                  {title}
+                  <ArrowRight
+                    className="workflow-arrow"
+                    size={16}
+                    aria-hidden="true"
+                  />
+                </Tabs.Tab>
+              ))}
+            </Tabs.List>
+            {steps.map(({ id, heading, copy, example }) => (
+              <Tabs.Panel
+                key={id}
+                value={id}
+                className="saas-step-panel"
+                data-step={id}
+              >
+                <div className="saas-step-copy">
+                  <h3>{heading}</h3>
+                  <p>{copy}</p>
+                </div>
+                <div className="saas-step-example">
+                  <strong>{example.title}</strong>
+                  <ul aria-label={"Example " + example.title}>
+                    {example.rows.map(([label, detail]) => (
+                      <li key={label}>
+                        <span>{label}</span>
+                        <span>{detail}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              </Tabs.Panel>
+            ))}
+          </Tabs.Root>
+        </section>
+
+        <section
+          id="faq"
+          className="saas-faq"
+          tabIndex={-1}
+          aria-labelledby="faq-title"
+        >
+          <h2 id="faq-title">Common questions</h2>
+          <div className="saas-faq-list">
+            {questions.map(([question, answer]) => (
+              <details key={question} name="landing-faq">
+                <summary>
+                  {question}
+                  <Plus size={18} aria-hidden="true" />
+                </summary>
+                <p>{answer}</p>
+              </details>
             ))}
           </div>
         </section>
-        <section className="saas-start">
+
+        <section className="saas-start" aria-labelledby="start-title">
           <div>
-            <h2>Your next session starts with a plan.</h2>
+            <h2 id="start-title">Plan your first week</h2>
             <p>
-              Manual planning works locally. Cloud syncing, AI, and delivery
-              services become available when configured.
+              Start with a subject, an exam date, and the hours you can set
+              aside.
             </p>
           </div>
           <button
@@ -275,64 +344,29 @@ export default function LandingPage({
             disabled={startBusy}
           >
             Create your workspace
+            <ArrowRight size={17} aria-hidden="true" />
           </button>
-        </section>
-        <section className="saas-faq" id="faq">
-          <h2>A few things to know.</h2>
-          <div>
-            {[
-              [
-                "Can I plan without an account?",
-                "Yes. Manual study management works in your browser. Sign in with Google when Firebase is configured to sync a private cloud workspace.",
-              ],
-              [
-                "Can I change a generated plan?",
-                "Yes. Edit subjects, topics, priorities, and study sessions. Plans show any effort that cannot fit before your exam.",
-              ],
-              [
-                "How do AI and reminders work?",
-                "Syllabus extraction and coaching use the configured Gemini service. Email and background push require a cloud account, provider configuration, and your explicit opt-in in Settings.",
-              ],
-              [
-                "Are subscriptions required?",
-                "Manual planning stays available. Subscription pricing and any paid feature requirements are shown in Settings when Stripe is configured.",
-              ],
-            ].map(([question, answer]) => (
-              <details key={question}>
-                <summary>{question}</summary>
-                <p>{answer}</p>
-              </details>
-            ))}
-          </div>
         </section>
       </main>
       <footer className="saas-footer">
-        <div>
-          <a href="#top" className="saas-wordmark">
-            Syllabus AI
-          </a>
-          <p>A clearer way to prepare.</p>
-        </div>
+        <Wordmark />
         <div className="saas-legal">
           <details id="privacy">
             <summary>Privacy and storage</summary>
             <p>
               Local study data and conversations stay in this browser. Signed-in
-              workspaces are stored in Firebase. Selected documents, messages,
-              and study context are sent to Gemini when using AI. Optional
-              billing uses Stripe; opted-in email and push use the configured
-              delivery providers. Keep exports on a shared device and remove
-              browser data when finished. The operator must supply its contact
-              details and privacy policy before public launch.
+              workspaces are stored in Firebase. AI features send the documents,
+              messages, and study context you choose to Gemini. Optional billing
+              uses Stripe. Email and push use your chosen delivery settings.
+              Store exported backups somewhere private.
             </p>
           </details>
           <details id="terms">
             <summary>Using your study plan</summary>
             <p>
-              Review AI estimates and advice before relying on them. Keep
-              backups, check your deadlines, and confirm your notification
-              settings. Provider or browser behaviour can affect delivery. Study
-              plans do not guarantee exam results.
+              Review AI estimates and advice, keep backups, and check your
+              deadlines and reminder settings. Delivery depends on your browser
+              and providers. A study plan cannot guarantee exam results.
             </p>
           </details>
           <span>© 2026 Syllabus AI</span>

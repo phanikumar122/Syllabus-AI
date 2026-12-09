@@ -1,1 +1,8 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" fill="#0f1108"/><rect x="2" y="2" width="60" height="60" fill="none" stroke="#27fb6b" stroke-width="4"/><text x="32" y="46" text-anchor="middle" font-family="Arial,sans-serif" font-weight="800" font-size="40" fill="#27fb6b">S</text></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <rect width="64" height="64" rx="17" fill="#204d44"/>
+  <g fill="#f9f4e8">
+    <path d="M12 24 34 12l18 8-22 12z"/>
+    <path d="m12 32 7-4 11 5 15-8 7 3-22 12z"/>
+    <path d="m12 40 7-4 11 5 15-8 7 3-22 12z"/>
+  </g>
+</svg>

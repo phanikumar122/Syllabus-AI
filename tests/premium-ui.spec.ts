@@ -22,13 +22,13 @@ test("landing preview switches subjects and views using accessible text controls
     path: "output/playwright/premium-landing-desktop.png",
     fullPage: true,
   });
-  for (const width of [375, 768]) {
+  for (const width of [320, 375, 768]) {
     await page.setViewportSize({ width, height: 844 });
-    expect(
-      await page.evaluate(
-        () => document.documentElement.scrollWidth <= innerWidth,
-      ),
-    ).toBeTruthy();
+    await expect
+      .poll(() =>
+        page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
+      )
+      .toBeTruthy();
   }
   await page.screenshot({
     animations: "disabled",
@@ -41,6 +41,107 @@ test("landing preview switches subjects and views using accessible text controls
     path: "output/playwright/premium-landing-mobile.png",
     fullPage: true,
   });
+});
+
+test("landing navigation, FAQ and sign-in remain keyboard accessible", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.setViewportSize({ width: 320, height: 812 });
+  await page.goto("/");
+  await expect(page.locator(".saas-site")).toBeVisible();
+  await page.keyboard.press("Tab");
+  await expect(
+    page.getByRole("link", { name: "Skip to content" }),
+  ).toBeFocused();
+  const menu = page.getByRole("button", { name: "Menu", exact: true });
+  await menu.click();
+  await expect(menu).toHaveAttribute("aria-expanded", "true");
+  await page.keyboard.press("Tab");
+  await expect(
+    page.getByRole("link", { name: "Workspace", exact: true }),
+  ).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(menu).toBeFocused();
+  await expect(menu).toHaveAttribute("aria-expanded", "false");
+  await menu.click();
+  await page
+    .getByRole("navigation", { name: "Website navigation" })
+    .getByRole("link", { name: "Questions" })
+    .click();
+  await expect(menu).toHaveAttribute("aria-expanded", "false");
+  const question = page.locator(".saas-faq summary").first();
+  await question.focus();
+  await page.keyboard.press("Enter");
+  await expect(page.locator(".saas-faq details").first()).toHaveAttribute(
+    "open",
+    "",
+  );
+  await page.getByRole("button", { name: "Sign in", exact: true }).click();
+  await expect(page.getByRole("dialog")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog")).not.toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Sign in", exact: true }),
+  ).toBeFocused();
+});
+
+test("the HTML entry point opens the planner and offers local setup from sign-in", async ({
+  page,
+}) => {
+  await page.goto("/index.html");
+  await expect(page.getByRole("heading", { level: 1 })).toContainText(
+    "Your syllabus",
+  );
+  await page.getByRole("button", { name: "Sign in", exact: true }).click();
+  await page.getByRole("button", { name: "Continue locally" }).click();
+  await expect(
+    page.getByRole("textbox", { name: "Subject 1 name" }),
+  ).toBeVisible();
+  await expect(page.locator(".setup-steps [aria-current=step]")).toContainText(
+    "Subjects",
+  );
+});
+
+test("premium entrances finish and live reduced motion keeps content visible", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.goto("/");
+  await expect(page.locator(".saas-hero h1")).toBeVisible();
+  await expect
+    .poll(() =>
+      page
+        .locator(".saas-hero h1")
+        .evaluate((element) => Number(getComputedStyle(element).opacity)),
+    )
+    .toBe(1);
+  await page.locator(".saas-workflow").scrollIntoViewIfNeeded();
+  await expect
+    .poll(() =>
+      page
+        .locator(".saas-workflow")
+        .evaluate((element) => Number(getComputedStyle(element).opacity)),
+    )
+    .toBe(1);
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page
+    .getByRole("button", { name: "Explore the dashboard", exact: true })
+    .click();
+  await expect(page.locator(".dashboard-page")).toBeVisible();
+  expect(
+    await page
+      .locator(".dashboard-focus-card")
+      .evaluate((element) => getComputedStyle(element).animationName),
+  ).toBe("none");
+  for (const width of [320, 375, 768, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    await expect
+      .poll(() =>
+        page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
+      )
+      .toBeTruthy();
+  }
 });
 
 test("reduced motion keeps navigation and dialogs usable on a small phone", async ({
